@@ -1,0 +1,44 @@
+{
+  "name": "playwright-qa-framework",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "npx playwright test",
+    "test:headed": "npx playwright test --headed",
+    "test:chrome": "npx playwright test --project=chromium",
+    "test:debug": "npx playwright test --debug",
+    "test:ui": "npx playwright test --ui",
+    "codegen": "npx playwright codegen",
+    "test:dev": "cross-env TEST_ENV=dev npx playwright test",
+    "test:staging": "cross-env TEST_ENV=staging npx playwright test",
+    "test:prod": "cross-env TEST_ENV=prod npx playwright test",
+    "test:dev:headed": "cross-env TEST_ENV=dev npx playwright test --headed",
+    "report": "npx playwright show-report",
+    "show:report": "npx playwright show-report",
+    "show:trace": "npx playwright show-trace",
+    "test:report": "cross-env TEST_ENV=dev npx playwright test && npx playwright show-report",
+    "test:day4": "cross-env TEST_ENV=dev npx playwright test tests/ui/example-failure tests/ui/reporting-demo",
+    "test:day4:report": "cross-env TEST_ENV=dev npx playwright test tests/ui/example-failure tests/ui/reporting-demo && npx playwright show-report",
+    "test:ui-only": "cross-env TEST_ENV=dev npx playwright test tests/ui/",
+    "test:api": "cross-env TEST_ENV=dev npx playwright test tests/api/",
+    "test:api:posts": "cross-env TEST_ENV=dev npx playwright test tests/api/posts.api.spec.js",
+    "test:api:combined": "cross-env TEST_ENV=dev npx playwright test tests/api/combined.spec.js",
+    "test:day5": "cross-env TEST_ENV=dev npx playwright test tests/api/posts.api.spec.js tests/api/combined.spec.js",
+    "test:day5:report": "cross-env TEST_ENV=dev npx playwright test tests/api/posts.api.spec.js tests/api/combined.spec.js && npx playwright show-report",
+
+    "demo:start": "node demo-app/server.js",
+    "demo:test": "cross-env TEST_ENV=dev npx playwright test tests/api/combined.spec.js",
+
+    "config:check": "node -e \"require('./config').debug()\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Production-quality Playwright test automation framework",
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@types/node": "^25.0.3",
+    "cross-env": "^10.1.0",
+    "express": "^5.2.1"
+  }
+}

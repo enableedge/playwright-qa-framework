@@ -1,0 +1,51 @@
+# ============================================
+# NODE.JS
+# ============================================
+node_modules/
+npm-debug.log*
+
+# ============================================
+# PLAYWRIGHT TEST ARTIFACTS (Day 4)
+# ============================================
+
+# Test results - screenshots, videos, traces
+# Generated in: test-results/<test-name>/
+/test-results/
+
+# HTML Report - rich interactive report
+# Generated in: playwright-report/
+# View with: npm run report
+/playwright-report/
+
+# Blob Report - for merging reports from shards
+# Used in CI/CD for parallel test execution
+/blob-report/
+
+# Playwright cache
+/playwright/.cache/
+
+# Authentication state (if using storageState)
+/playwright/.auth/
+
+# JSON test results
+results.json
+
+# ============================================
+# ENVIRONMENT FILES
+# ============================================
+# NEVER commit these - they contain secrets!
+.env
+.env.local
+.env.*.local
+
+# Keep the example file for reference
+!.env.example
+
+# ============================================
+# IDE & EDITOR
+# ============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
