@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - TODO App</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      width: 100%;
+      max-width: 400px;
+      overflow: hidden;
+    }
+
+    .login-header {
+      background: #4a5568;
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .login-header h1 {
+      font-size: 1.8rem;
+      margin-bottom: 8px;
+    }
+
+    .login-header p {
+      opacity: 0.8;
+      font-size: 0.9rem;
+    }
+
+    .login-form {
+      padding: 30px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      color: #4a5568;
+      font-weight: 500;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-group input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .form-group input.error {
+      border-color: #fc8181;
+    }
+
+    .login-button {
+      width: 100%;
+      padding: 14px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .login-button:hover {
+      background: #5a67d8;
+    }
+
+    .login-button:active {
+      transform: scale(0.98);
+    }
+
+    .login-button:disabled {
+      background: #a0aec0;
+      cursor: not-allowed;
+    }
+
+    .error-message {
+      background: #fed7d7;
+      color: #c53030;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: none;
+      font-size: 0.9rem;
+    }
+
+    .error-message.visible {
+      display: block;
+    }
+
+    .success-message {
+      background: #c6f6d5;
+      color: #276749;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: none;
+      font-size: 0.9rem;
+    }
+
+    .success-message.visible {
+      display: block;
+    }
+
+    .demo-credentials {
+      margin-top: 20px;
+      padding: 16px;
+      background: #f7fafc;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: #718096;
+    }
+
+    .demo-credentials h4 {
+      color: #4a5568;
+      margin-bottom: 8px;
+    }
+
+    .demo-credentials code {
+      background: #edf2f7;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+
+    .loading {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #fff;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-header">
+      <h1 data-testid="login-title">TODO App</h1>
+      <p>Sign in to manage your tasks</p>
+    </div>
+
+    <form class="login-form" id="login-form" data-testid="login-form">
+      <div class="error-message" id="error-message" data-testid="error-message"></div>
+      <div class="success-message" id="success-message" data-testid="success-message"></div>
+
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          data-testid="email-input"
+          placeholder="Enter your email"
+          autocomplete="email"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          data-testid="password-input"
+          placeholder="Enter your password"
+          autocomplete="current-password"
+        />
+      </div>
+
+      <button type="submit" class="login-button" id="login-button" data-testid="login-button">
+        Sign In
+      </button>
+
+      <div class="demo-credentials">
+        <h4>Demo Credentials:</h4>
+        <p>Email: <code>valid@example.com</code></p>
+        <p>Password: <code>SecurePass123!</code></p>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // ============================================
+    // LOGIN FORM - JavaScript
+    // ============================================
+
+    const form = document.getElementById('login-form');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const loginButton = document.getElementById('login-button');
+    const errorMessage = document.getElementById('error-message');
+    const successMessage = document.getElementById('success-message');
+
+    // Handle form submission
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // Clear previous messages
+      hideMessages();
+
+      // Get form values
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+
+      // Client-side validation
+      if (!email) {
+        showError('Email is required');
+        emailInput.classList.add('error');
+        return;
+      }
+
+      if (!password) {
+        showError('Password is required');
+        passwordInput.classList.add('error');
+        return;
+      }
+
+      // Show loading state
+      setLoading(true);
+
+      try {
+        // Call login API
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          // Login successful
+          showSuccess(`Welcome, ${data.user.name}! Redirecting...`);
+
+          // Store user info (in real app, would store token)
+          sessionStorage.setItem('user', JSON.stringify(data.user));
+
+          // Redirect to main app after 1 second
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 1000);
+        } else {
+          // Login failed
+          showError(data.error || 'Login failed');
+        }
+      } catch (error) {
+        showError('Network error. Please try again.');
+        console.error('Login error:', error);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // Clear error styling on input
+    emailInput.addEventListener('input', () => {
+      emailInput.classList.remove('error');
+      hideMessages();
+    });
+
+    passwordInput.addEventListener('input', () => {
+      passwordInput.classList.remove('error');
+      hideMessages();
+    });
+
+    // Helper functions
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.classList.add('visible');
+    }
+
+    function showSuccess(message) {
+      successMessage.textContent = message;
+      successMessage.classList.add('visible');
+    }
+
+    function hideMessages() {
+      errorMessage.classList.remove('visible');
+      successMessage.classList.remove('visible');
+    }
+
+    function setLoading(isLoading) {
+      loginButton.disabled = isLoading;
+      if (isLoading) {
+        loginButton.innerHTML = '<span class="loading"></span>Signing in...';
+      } else {
+        loginButton.textContent = 'Sign In';
+      }
+    }
+  </script>
+</body>
+</html>

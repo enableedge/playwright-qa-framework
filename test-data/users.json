@@ -1,0 +1,50 @@
+[
+  {
+    "email": "valid@example.com",
+    "password": "SecurePass123!",
+    "shouldSucceed": true,
+    "description": "Valid user with correct credentials"
+  },
+  {
+    "email": "john.doe@test.com",
+    "password": "WrongPassword",
+    "shouldSucceed": false,
+    "description": "Valid user with incorrect password"
+  },
+  {
+    "email": "nonexistent@test.com",
+    "password": "AnyPassword123",
+    "shouldSucceed": false,
+    "description": "Non-existent user account"
+  },
+  {
+    "email": "",
+    "password": "Password123",
+    "shouldSucceed": false,
+    "description": "Empty email field"
+  },
+  {
+    "email": "admin@test.com",
+    "password": "",
+    "shouldSucceed": false,
+    "description": "Empty password field"
+  },
+  {
+    "email": "admin'--@test.com",
+    "password": "Password123",
+    "shouldSucceed": false,
+    "description": "SQL injection attempt in email"
+  },
+  {
+    "email": "valid@example.com",
+    "password": "short",
+    "shouldSucceed": false,
+    "description": "Password too short"
+  },
+  {
+    "email": "VALID@EXAMPLE.COM",
+    "password": "SecurePass123!",
+    "shouldSucceed": true,
+    "description": "Email case insensitivity test"
+  }
+]

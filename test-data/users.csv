@@ -1,0 +1,9 @@
+email,password,shouldSucceed,description
+valid@example.com,SecurePass123!,true,Valid user with correct credentials
+john.doe@test.com,WrongPassword,false,Valid user with incorrect password
+nonexistent@test.com,AnyPassword123,false,Non-existent user account
+,Password123,false,Empty email field
+admin@test.com,,false,Empty password field
+admin'--@test.com,Password123,false,SQL injection attempt in email
+valid@example.com,short,false,Password too short
+VALID@EXAMPLE.COM,SecurePass123!,true,Email case insensitivity test

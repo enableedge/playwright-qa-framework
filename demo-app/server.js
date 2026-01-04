@@ -50,6 +50,30 @@ let todos = [
 
 let nextId = 4;
 
+// ============================================
+// USER DATABASE (for login testing)
+// ============================================
+const users = [
+  {
+    id: 1,
+    email: 'valid@example.com',
+    password: 'SecurePass123!',
+    name: 'Valid User',
+  },
+  {
+    id: 2,
+    email: 'john.doe@test.com',
+    password: 'JohnPass456!',
+    name: 'John Doe',
+  },
+  {
+    id: 3,
+    email: 'admin@test.com',
+    password: 'AdminPass789!',
+    name: 'Admin User',
+  },
+];
+
 // Helper to find todo by ID
 const findTodo = (id) => todos.find((t) => t.id === parseInt(id));
 const findTodoIndex = (id) => todos.findIndex((t) => t.id === parseInt(id));
@@ -235,8 +259,87 @@ app.post('/api/todos/reset', (req, res) => {
 });
 
 // ============================================
+// AUTHENTICATION ROUTES
+// ============================================
+
+/**
+ * POST /api/auth/login
+ * Authenticates a user
+ */
+app.post('/api/auth/login', (req, res) => {
+  const { email, password } = req.body;
+
+  console.log(`[AUTH] Login attempt for: ${email || '(empty)'}`);
+
+  // Validate email
+  if (!email || email.trim() === '') {
+    console.log('[AUTH] Login FAILED - email required');
+    return res.status(400).json({ error: 'Email is required' });
+  }
+
+  // Validate password
+  if (!password || password === '') {
+    console.log('[AUTH] Login FAILED - password required');
+    return res.status(400).json({ error: 'Password is required' });
+  }
+
+  // Check for SQL injection patterns (for demo purposes)
+  if (email.includes("'") || email.includes('--') || email.includes(';')) {
+    console.log('[AUTH] Login FAILED - invalid characters detected');
+    return res.status(400).json({ error: 'Invalid email format' });
+  }
+
+  // Check password minimum length
+  if (password.length < 6) {
+    console.log('[AUTH] Login FAILED - password too short');
+    return res.status(400).json({ error: 'Password must be at least 6 characters' });
+  }
+
+  // Find user (case-insensitive email)
+  const user = users.find(
+    (u) => u.email.toLowerCase() === email.toLowerCase()
+  );
+
+  if (!user) {
+    console.log(`[AUTH] Login FAILED - user not found: ${email}`);
+    return res.status(401).json({ error: 'Invalid email or password' });
+  }
+
+  // Check password
+  if (user.password !== password) {
+    console.log(`[AUTH] Login FAILED - wrong password for: ${email}`);
+    return res.status(401).json({ error: 'Invalid email or password' });
+  }
+
+  // Success!
+  console.log(`[AUTH] Login SUCCESS - ${user.name} (${user.email})`);
+  res.json({
+    message: 'Login successful',
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+    },
+  });
+});
+
+/**
+ * GET /api/auth/users
+ * Returns list of valid users (for testing purposes only!)
+ */
+app.get('/api/auth/users', (req, res) => {
+  // Return users without passwords
+  const safeUsers = users.map(({ password, ...user }) => user);
+  res.json(safeUsers);
+});
+
+// ============================================
 // SERVE FRONTEND
 // ============================================
+
+app.get('/login', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'login.html'));
+});
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
@@ -255,7 +358,15 @@ app.listen(PORT, () => {
   console.log(`  Web UI:  http://localhost:${PORT}`);
   console.log(`  API:     http://localhost:${PORT}/api/todos`);
   console.log('');
-  console.log('  Endpoints:');
+  console.log('  Pages:');
+  console.log(`    Login: http://localhost:${PORT}/login`);
+  console.log(`    Todos: http://localhost:${PORT}`);
+  console.log('');
+  console.log('  Auth Endpoints:');
+  console.log('    POST   /api/auth/login - Login with email/password');
+  console.log('    GET    /api/auth/users - List valid users (testing)');
+  console.log('');
+  console.log('  Todo Endpoints:');
   console.log('    GET    /api/todos      - List all todos');
   console.log('    GET    /api/todos/:id  - Get single todo');
   console.log('    POST   /api/todos      - Create todo');

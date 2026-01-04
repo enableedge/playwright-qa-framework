@@ -16,6 +16,7 @@ Follow along with our tutorial series:
 | 3 | Configuration Management | Environment-based configs (dev/staging/prod) |
 | 4 | Test Reporting | Screenshots, videos, traces, HTML reports |
 | 5 | API Testing | REST API testing, combined API + UI tests |
+| 6 | Data-Driven Testing | CSV/JSON test data, parameterized tests |
 
 ## Quick Start
 
@@ -88,11 +89,19 @@ npm run show:trace     # Open trace viewer
 npm run test:report    # Run tests and open report
 ```
 
+### Data-Driven Tests
+
+```bash
+npm run test:data-driven   # Run data-driven tests
+npm run test:day6          # Same as above
+```
+
 ### Day-specific Tests
 
 ```bash
 npm run test:day4      # Run Day 4 (reporting) tests
 npm run test:day5      # Run Day 5 (API) tests
+npm run test:day6      # Run Day 6 (data-driven) tests
 ```
 
 ## Project Structure
@@ -106,15 +115,21 @@ playwright-qa-framework/
 │   │   ├── config-example.spec.js
 │   │   ├── example-failure.spec.js
 │   │   └── reporting-demo.spec.js
-│   └── api/                   # API tests
-│       ├── posts.api.spec.js  # CRUD operations
-│       └── combined.spec.js   # API + UI combined
+│   ├── api/                   # API tests
+│   │   ├── posts.api.spec.js  # CRUD operations
+│   │   └── combined.spec.js   # API + UI combined
+│   └── data-driven/           # Data-driven tests
+│       └── login-data-driven.spec.js
+├── test-data/                 # External test data files
+│   ├── users.csv              # CSV format test data
+│   └── users.json             # JSON format test data
 ├── pages/                     # Page Object classes
 │   ├── PlaywrightHomePage.js
 │   └── PlaywrightDocsPage.js
 ├── utils/
 │   ├── helpers.js             # General utilities
-│   └── apiHelpers.js          # API testing utilities
+│   ├── apiHelpers.js          # API testing utilities
+│   └── csvHelper.js           # CSV parsing utilities
 ├── config/
 │   ├── base.config.js         # Shared configuration
 │   ├── index.js               # Config loader
