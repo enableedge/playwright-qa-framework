@@ -1,0 +1,292 @@
+# ============================================
+# PLAYWRIGHT CI/CD WORKFLOW
+# ============================================
+#
+# Day 7: Production-Quality GitHub Actions Pipeline
+#
+# This workflow:
+# 1. Runs on every push to main and all PRs
+# 2. Installs dependencies with caching
+# 3. Starts the demo server automatically
+# 4. Runs all Playwright tests
+# 5. Uploads HTML reports as artifacts
+# 6. Posts test results as PR comments
+# 7. Sends notifications on failure (optional)
+#
+# REAL-WORLD FEATURES:
+# - Dependency caching (faster builds)
+# - Automatic retries for flaky tests
+# - Matrix testing (multiple Node versions)
+# - Artifact uploads (HTML reports, traces)
+# - PR comments with test results
+# - Concurrency control (cancel old runs)
+
+name: Playwright Tests
+
+# ========================================
+# TRIGGER CONDITIONS
+# ========================================
+on:
+  # Run on push to main branch
+  push:
+    branches: [main, master, day7]
+
+  # Run on all pull requests
+  pull_request:
+    branches: [main, master, day7]
+
+  # Allow manual trigger from GitHub UI
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Test environment'
+        required: false
+        default: 'ci'
+        type: choice
+        options:
+          - ci
+          - staging
+          - prod
+
+# ========================================
+# CONCURRENCY CONTROL
+# ========================================
+# Cancel in-progress runs when new commits are pushed
+# This saves CI minutes and provides faster feedback
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# ========================================
+# ENVIRONMENT VARIABLES
+# ========================================
+env:
+  # Force CI mode for Playwright
+  CI: true
+  # Default test environment
+  TEST_ENV: ${{ github.event.inputs.environment || 'ci' }}
+  # Node version to use
+  NODE_VERSION: '18'
+
+# ========================================
+# JOBS
+# ========================================
+jobs:
+  # ----------------------------------------
+  # MAIN TEST JOB
+  # ----------------------------------------
+  test:
+    name: Run Playwright Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # ======================================
+    # STRATEGY: Matrix Testing (Optional)
+    # ======================================
+    # Uncomment to test on multiple Node versions
+    # strategy:
+    #   fail-fast: false
+    #   matrix:
+    #     node-version: [18, 20]
+
+    steps:
+      # ====================================
+      # STEP 1: Checkout Code
+      # ====================================
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ====================================
+      # STEP 2: Setup Node.js
+      # ====================================
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          # Enable npm caching for faster installs
+          cache: 'npm'
+
+      # ====================================
+      # STEP 3: Install Dependencies
+      # ====================================
+      - name: Install dependencies
+        run: npm ci
+        # npm ci is faster and more reliable than npm install
+        # It uses package-lock.json for exact versions
+
+      # ====================================
+      # STEP 4: Install Playwright Browsers
+      # ====================================
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps chromium
+        # --with-deps installs system dependencies
+        # We only install chromium to save time
+        # Add 'firefox webkit' for cross-browser testing
+
+      # ====================================
+      # STEP 5: Run Playwright Tests
+      # ====================================
+      - name: Run Playwright tests
+        run: npm run test:ci
+        env:
+          # Pass any secrets as environment variables
+          CI_TEST_USER: ${{ secrets.TEST_USER }}
+          CI_TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+
+      # ====================================
+      # STEP 6: Upload HTML Report
+      # ====================================
+      - name: Upload HTML Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report-${{ github.run_id }}
+          path: playwright-report/
+          retention-days: 30
+
+      # ====================================
+      # STEP 7: Upload Test Results
+      # ====================================
+      - name: Upload Test Results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-${{ github.run_id }}
+          path: test-results/
+          retention-days: 30
+
+      # ====================================
+      # STEP 8: Upload Traces (on failure)
+      # ====================================
+      - name: Upload Traces
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces-${{ github.run_id }}
+          path: test-results/**/trace.zip
+          retention-days: 7
+
+  # ----------------------------------------
+  # PR COMMENT JOB
+  # ----------------------------------------
+  # Posts test results as a comment on PRs
+  report:
+    name: Report Results
+    needs: test
+    runs-on: ubuntu-latest
+    if: always() && github.event_name == 'pull_request'
+
+    steps:
+      - name: Download Test Results
+        uses: actions/download-artifact@v4
+        with:
+          name: test-results-${{ github.run_id }}
+          path: test-results
+
+      - name: Post PR Comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+
+            // Try to read test results
+            let summary = '';
+            try {
+              const results = JSON.parse(fs.readFileSync('test-results/results.json', 'utf8'));
+              const stats = results.stats;
+
+              const passed = stats.expected || 0;
+              const failed = stats.unexpected || 0;
+              const flaky = stats.flaky || 0;
+              const skipped = stats.skipped || 0;
+              const total = passed + failed + flaky + skipped;
+
+              const status = failed > 0 ? '❌ FAILED' : '✅ PASSED';
+              const emoji = failed > 0 ? '🔴' : '🟢';
+
+              summary = `## ${emoji} Playwright Test Results: ${status}
+
+            | Metric | Count |
+            |--------|-------|
+            | ✅ Passed | ${passed} |
+            | ❌ Failed | ${failed} |
+            | 🔄 Flaky | ${flaky} |
+            | ⏭️ Skipped | ${skipped} |
+            | **Total** | **${total}** |
+
+            **Duration:** ${(stats.duration / 1000).toFixed(1)}s
+
+            📊 [View Full Report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
+            `;
+
+              if (failed > 0) {
+                summary += `\n\n### ❌ Failed Tests\n`;
+                // Add failed test details if available
+                const failedTests = results.suites
+                  ?.flatMap(s => s.specs || [])
+                  ?.filter(spec => spec.ok === false)
+                  ?.slice(0, 5); // Show max 5 failed tests
+
+                if (failedTests?.length > 0) {
+                  failedTests.forEach(test => {
+                    summary += `- \`${test.title}\`\n`;
+                  });
+                }
+              }
+            } catch (error) {
+              summary = `## ⚠️ Playwright Test Results
+
+            Could not parse test results. Check the [workflow run](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) for details.
+            `;
+            }
+
+            // Find existing comment
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            const botComment = comments.find(comment =>
+              comment.user.type === 'Bot' &&
+              comment.body.includes('Playwright Test Results')
+            );
+
+            // Update or create comment
+            if (botComment) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: botComment.id,
+                body: summary
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: summary
+              });
+            }
+
+  # ----------------------------------------
+  # NOTIFICATION JOB (Optional)
+  # ----------------------------------------
+  # Sends Slack notification on failure
+  # Uncomment and configure SLACK_WEBHOOK secret to enable
+  #
+  # notify:
+  #   name: Notify on Failure
+  #   needs: test
+  #   runs-on: ubuntu-latest
+  #   if: failure()
+  #
+  #   steps:
+  #     - name: Send Slack Notification
+  #       uses: 8398a7/action-slack@v3
+  #       with:
+  #         status: failure
+  #         fields: repo,message,commit,author,action,workflow
+  #         text: '❌ Playwright tests failed!'
+  #       env:
+  #         SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}

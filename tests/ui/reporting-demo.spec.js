@@ -22,7 +22,7 @@ const { test, expect } = require('@playwright/test');
  */
 
 // Import config for environment-aware testing
-const config = require('../config');
+const config = require('../../config');
 
 test.describe('Test States Demo', () => {
 

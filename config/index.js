@@ -25,11 +25,25 @@ const baseConfig = require('./base.config');
 // ========================================
 // ENVIRONMENT DETECTION
 // ========================================
-// Priority: TEST_ENV > NODE_ENV > default 'dev'
-const environment = process.env.TEST_ENV || process.env.NODE_ENV || 'dev';
+// Priority: TEST_ENV > CI detection > NODE_ENV > default 'dev'
+// If running in CI (GitHub Actions sets CI=true), default to 'ci' environment
+const detectEnvironment = () => {
+  // Explicit TEST_ENV takes priority
+  if (process.env.TEST_ENV) {
+    return process.env.TEST_ENV;
+  }
+  // Auto-detect CI environment
+  if (process.env.CI === 'true') {
+    return 'ci';
+  }
+  // Fall back to NODE_ENV or 'dev'
+  return process.env.NODE_ENV || 'dev';
+};
 
-// Valid environments
-const validEnvironments = ['dev', 'staging', 'prod'];
+const environment = detectEnvironment();
+
+// Valid environments (Day 7: Added 'ci')
+const validEnvironments = ['dev', 'staging', 'prod', 'ci'];
 
 // Validate environment
 if (!validEnvironments.includes(environment)) {

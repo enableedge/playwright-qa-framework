@@ -7,6 +7,7 @@ const { defineConfig, devices } = require('@playwright/test');
  * ============================================
  *
  * Day 4: Enhanced with Professional Reporting & Debugging
+ * Day 7: CI/CD Integration with GitHub Actions
  *
  * This config now includes:
  * - Multi-format reporting (HTML, JSON, Console)
@@ -14,11 +15,13 @@ const { defineConfig, devices } = require('@playwright/test');
  * - Video recording for failed tests
  * - Trace collection for debugging
  * - Environment-aware settings
+ * - CI/CD pipeline support with auto-starting local server
  *
  * Run tests:
  *   npm run test:dev      - Development environment
  *   npm run test:staging  - Staging environment
  *   npm run test:prod     - Production environment
+ *   npm run test:ci       - CI environment (auto-starts server)
  *
  * View reports:
  *   npm run report        - Open HTML report
@@ -174,8 +177,45 @@ module.exports = defineConfig({
   metadata: {
     environment: config.environment,
     baseURL: config.baseURL,
-    // Add any custom metadata here
-    // branch: process.env.GIT_BRANCH,
-    // commit: process.env.GIT_COMMIT,
+    // CI metadata (automatically populated by GitHub Actions)
+    branch: process.env.GITHUB_REF_NAME || process.env.GIT_BRANCH || 'local',
+    commit: process.env.GITHUB_SHA?.substring(0, 7) || process.env.GIT_COMMIT || 'local',
+    runId: process.env.GITHUB_RUN_ID || 'local',
+    actor: process.env.GITHUB_ACTOR || 'local',
+  },
+
+  // ========================================
+  // WEB SERVER (Day 7: CI/CD Support)
+  // ========================================
+  /**
+   * Automatically start the demo server before tests.
+   * This solves the "local app in CI" problem!
+   *
+   * How it works:
+   * 1. Playwright starts the command before running tests
+   * 2. Waits for the URL to be available
+   * 3. Runs all tests
+   * 4. Shuts down the server when done
+   *
+   * This runs in ALL environments, but is especially useful for CI
+   * where the app isn't already running.
+   */
+  webServer: {
+    // Command to start your application
+    command: 'npm run demo:start',
+
+    // URL to wait for before starting tests
+    url: 'http://localhost:3000',
+
+    // Reuse existing server if already running (for local dev)
+    // In CI, this will be false since nothing is running yet
+    reuseExistingServer: !process.env.CI,
+
+    // How long to wait for server to start (30 seconds)
+    timeout: 30000,
+
+    // Show server output in console (helpful for debugging)
+    stdout: 'pipe',
+    stderr: 'pipe',
   },
 });

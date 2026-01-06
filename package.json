@@ -32,7 +32,16 @@
     "test:day6:report": "cross-env TEST_ENV=dev npx playwright test tests/data-driven/ && npx playwright show-report",
     "test:data-driven": "cross-env TEST_ENV=dev npx playwright test tests/data-driven/",
 
-    "config:check": "node -e \"require('./config').debug()\""
+    "test:ci": "cross-env TEST_ENV=ci npx playwright test",
+    "test:ci:headed": "cross-env TEST_ENV=ci npx playwright test --headed",
+    "test:ci:debug": "cross-env TEST_ENV=ci npx playwright test --debug",
+    "test:ci:report": "cross-env TEST_ENV=ci npx playwright test && npx playwright show-report",
+
+    "test:day7": "cross-env TEST_ENV=ci npx playwright test",
+    "test:day7:report": "cross-env TEST_ENV=ci npx playwright test && npx playwright show-report",
+
+    "config:check": "node scripts/check-config.js",
+    "config:ci": "cross-env TEST_ENV=ci node scripts/check-config.js"
   },
   "keywords": [],
   "author": "",

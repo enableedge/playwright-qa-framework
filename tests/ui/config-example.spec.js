@@ -16,7 +16,7 @@ const { test, expect } = require('@playwright/test');
  */
 
 // Import the config to access environment-specific values
-const config = require('../config');
+const config = require('../../config');
 
 test.describe('Environment Configuration Examples', () => {
 

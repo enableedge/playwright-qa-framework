@@ -1,6 +1,6 @@
 const {test, expect} = require('@playwright/test');
-const { PlaywrightHomePage } = require('../pages/PlaywrightHomePage');
-const { PlaywrightDocsPage } = require('../pages/PlaywrightDocsPage');
+const { PlaywrightHomePage } = require('../../pages/PlaywrightHomePage');
+const { PlaywrightDocsPage } = require('../../pages/PlaywrightDocsPage');
 
 test.describe('Playwright Demo Tests with POM', () => {
 
