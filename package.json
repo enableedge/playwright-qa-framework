@@ -40,6 +40,21 @@
     "test:day7": "cross-env TEST_ENV=ci npx playwright test",
     "test:day7:report": "cross-env TEST_ENV=ci npx playwright test && npx playwright show-report",
 
+    "test:mobile": "cross-env TEST_ENV=dev npx playwright test tests/mobile/ --project=Mobile-Chrome",
+    "test:mobile:headed": "cross-env TEST_ENV=dev npx playwright test tests/mobile/ --project=Mobile-Chrome --headed",
+    "test:mobile:all": "cross-env TEST_ENV=dev npx playwright test tests/mobile/",
+    "test:mobile:safari": "cross-env TEST_ENV=dev npx playwright test tests/mobile/ --project=Mobile-Safari",
+    "test:mobile:redmi": "cross-env TEST_ENV=dev npx playwright test tests/mobile/ --project=Redmi-Note-12",
+    "test:mobile:budget": "cross-env TEST_ENV=dev npx playwright test tests/mobile/ --project=Budget-Android",
+    "test:mobile:tablet": "cross-env TEST_ENV=dev npx playwright test tests/mobile/ --project=iPad-Mini",
+    "test:mobile:report": "cross-env TEST_ENV=dev npx playwright test tests/mobile/ --project=Mobile-Chrome && npx playwright show-report",
+    "test:upi": "cross-env TEST_ENV=dev npx playwright test tests/mobile/mobile-upi.spec.js --project=Mobile-Chrome",
+    "test:responsive": "cross-env TEST_ENV=dev npx playwright test tests/mobile/mobile-responsive.spec.js --project=Mobile-Chrome",
+
+    "test:day8": "cross-env TEST_ENV=dev npx playwright test tests/mobile/ --project=Mobile-Chrome",
+    "test:day8:headed": "cross-env TEST_ENV=dev npx playwright test tests/mobile/ --project=Mobile-Chrome --headed",
+    "test:day8:report": "cross-env TEST_ENV=dev npx playwright test tests/mobile/ --project=Mobile-Chrome && npx playwright show-report",
+
     "config:check": "node scripts/check-config.js",
     "config:ci": "cross-env TEST_ENV=ci node scripts/check-config.js"
   },

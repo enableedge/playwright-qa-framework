@@ -8,6 +8,7 @@ const { defineConfig, devices } = require('@playwright/test');
  *
  * Day 4: Enhanced with Professional Reporting & Debugging
  * Day 7: CI/CD Integration with GitHub Actions
+ * Day 8: Mobile Testing with Device Emulation
  *
  * This config now includes:
  * - Multi-format reporting (HTML, JSON, Console)
@@ -138,8 +139,12 @@ module.exports = defineConfig({
   // BROWSER PROJECTS
   // ========================================
   projects: [
+    // ======================================
+    // DESKTOP BROWSERS
+    // ======================================
     {
       name: 'chromium',
+      testIgnore: /mobile\/.*\.spec\.js/, // Don't run mobile tests on desktop
       use: {
         ...devices['Desktop Chrome'],
         launchOptions: {
@@ -169,6 +174,72 @@ module.exports = defineConfig({
     //     },
     //   },
     // },
+
+    // ======================================
+    // MOBILE DEVICES (Day 8)
+    // ======================================
+    /**
+     * Mobile testing is crucial for Indian market:
+     * - 60%+ users are mobile-first
+     * - Budget Android phones dominate
+     * - UPI payments are mobile-centric
+     *
+     * Run mobile tests only:
+     *   npm run test:mobile
+     *
+     * Run specific device:
+     *   npx playwright test --project="Mobile Chrome"
+     */
+    {
+      name: 'Mobile-Chrome',
+      testMatch: /mobile\/.*\.spec\.js/,
+      use: {
+        ...devices['Pixel 5'],
+      },
+    },
+
+    {
+      name: 'Mobile-Safari',
+      testMatch: /mobile\/.*\.spec\.js/,
+      use: {
+        ...devices['iPhone 12'],
+      },
+    },
+
+    // Indian Budget Phone (Redmi Note 12 - most popular)
+    {
+      name: 'Redmi-Note-12',
+      testMatch: /mobile\/.*\.spec\.js/,
+      use: {
+        viewport: { width: 393, height: 873 },
+        deviceScaleFactor: 2.75,
+        isMobile: true,
+        hasTouch: true,
+        userAgent: 'Mozilla/5.0 (Linux; Android 13; 23021RAA2Y) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/112.0.0.0 Mobile Safari/537.36',
+      },
+    },
+
+    // Budget Android (360x640 - common in tier 2/3 cities)
+    {
+      name: 'Budget-Android',
+      testMatch: /mobile\/.*\.spec\.js/,
+      use: {
+        viewport: { width: 360, height: 640 },
+        deviceScaleFactor: 2,
+        isMobile: true,
+        hasTouch: true,
+        userAgent: 'Mozilla/5.0 (Linux; Android 10; Generic) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/90.0.4430.210 Mobile Safari/537.36',
+      },
+    },
+
+    // Tablet
+    {
+      name: 'iPad-Mini',
+      testMatch: /mobile\/.*\.spec\.js/,
+      use: {
+        ...devices['iPad Mini'],
+      },
+    },
   ],
 
   // ========================================

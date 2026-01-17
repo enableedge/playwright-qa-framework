@@ -23,8 +23,8 @@ module.exports = {
   // ========================================
   // APPLICATION URLs
   // ========================================
-  // Replace with your actual dev URLs
-  baseURL: process.env.DEV_BASE_URL || 'https://playwright.dev',
+  // Local demo app (Day 8: Mobile testing)
+  baseURL: process.env.DEV_BASE_URL || 'http://localhost:3000',
 
   // API endpoint (if your app has one)
   apiURL: process.env.DEV_API_URL || 'https://api.dev.example.com',

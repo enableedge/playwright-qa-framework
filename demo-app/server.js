@@ -334,11 +334,251 @@ app.get('/api/auth/users', (req, res) => {
 });
 
 // ============================================
+// UPI PAYMENT ROUTES (Day 8: Mobile Testing)
+// ============================================
+
+/**
+ * Mock UPI Payment System
+ * -----------------------
+ * Simulates real UPI payment flow for testing:
+ * 1. Initiate payment (get transaction ID)
+ * 2. Enter UPI PIN
+ * 3. Verify and complete payment
+ *
+ * MOCK UPI IDs (for testing different scenarios):
+ * - success@upi    → Payment succeeds
+ * - failure@upi    → Payment fails
+ * - timeout@upi    → Payment times out
+ * - pending@upi    → Payment stays pending
+ * - Any other @upi → Random success/failure
+ */
+
+// In-memory payment storage
+const payments = new Map();
+let paymentIdCounter = 1000;
+
+/**
+ * POST /api/payment/initiate
+ * Start a new UPI payment
+ */
+app.post('/api/payment/initiate', (req, res) => {
+  const { amount, upiId, description } = req.body;
+
+  console.log(`[UPI] Payment initiation: ₹${amount} to ${upiId}`);
+
+  // Validation
+  if (!amount || amount <= 0) {
+    return res.status(400).json({ error: 'Valid amount is required' });
+  }
+
+  if (amount > 100000) {
+    return res.status(400).json({ error: 'Amount exceeds UPI limit (₹1,00,000)' });
+  }
+
+  if (!upiId || !upiId.includes('@')) {
+    return res.status(400).json({ error: 'Valid UPI ID required (e.g., name@upi)' });
+  }
+
+  // Generate transaction ID
+  const txnId = `TXN${Date.now()}${paymentIdCounter++}`;
+
+  // Store payment
+  const payment = {
+    txnId,
+    amount: parseFloat(amount),
+    upiId: upiId.toLowerCase(),
+    description: description || 'Payment',
+    status: 'initiated',
+    createdAt: new Date().toISOString(),
+    attempts: 0,
+  };
+
+  payments.set(txnId, payment);
+
+  console.log(`[UPI] Transaction created: ${txnId}`);
+
+  res.status(201).json({
+    success: true,
+    txnId,
+    amount: payment.amount,
+    upiId: payment.upiId,
+    status: 'initiated',
+    message: 'Enter UPI PIN to complete payment',
+  });
+});
+
+/**
+ * POST /api/payment/verify
+ * Verify UPI PIN and complete payment
+ */
+app.post('/api/payment/verify', async (req, res) => {
+  const { txnId, pin } = req.body;
+
+  console.log(`[UPI] PIN verification for: ${txnId}`);
+
+  // Validation
+  if (!txnId) {
+    return res.status(400).json({ error: 'Transaction ID required' });
+  }
+
+  if (!pin || pin.length < 4 || pin.length > 6) {
+    return res.status(400).json({ error: 'Valid UPI PIN required (4-6 digits)' });
+  }
+
+  // Find payment
+  const payment = payments.get(txnId);
+
+  if (!payment) {
+    return res.status(404).json({ error: 'Transaction not found' });
+  }
+
+  if (payment.status === 'success') {
+    return res.status(400).json({ error: 'Payment already completed' });
+  }
+
+  if (payment.status === 'failed') {
+    return res.status(400).json({ error: 'Payment already failed' });
+  }
+
+  payment.attempts++;
+
+  // Check PIN (mock validation - any 4-6 digit PIN works except '0000')
+  if (pin === '0000' || pin === '000000') {
+    payment.status = 'failed';
+    payment.failureReason = 'Invalid UPI PIN';
+    console.log(`[UPI] Payment failed - Invalid PIN: ${txnId}`);
+    return res.status(401).json({
+      success: false,
+      txnId,
+      status: 'failed',
+      error: 'Invalid UPI PIN',
+    });
+  }
+
+  // Simulate processing delay (realistic UPI experience)
+  await new Promise(resolve => setTimeout(resolve, 1500));
+
+  // Determine outcome based on UPI ID
+  const upiId = payment.upiId;
+  let outcome;
+
+  if (upiId.startsWith('success@')) {
+    outcome = 'success';
+  } else if (upiId.startsWith('failure@')) {
+    outcome = 'failed';
+  } else if (upiId.startsWith('timeout@')) {
+    outcome = 'timeout';
+  } else if (upiId.startsWith('pending@')) {
+    outcome = 'pending';
+  } else {
+    // Random outcome for other UPI IDs (80% success)
+    outcome = Math.random() > 0.2 ? 'success' : 'failed';
+  }
+
+  // Handle timeout scenario
+  if (outcome === 'timeout') {
+    payment.status = 'timeout';
+    console.log(`[UPI] Payment timeout: ${txnId}`);
+    return res.status(408).json({
+      success: false,
+      txnId,
+      status: 'timeout',
+      error: 'Payment request timed out. Please try again.',
+    });
+  }
+
+  // Handle pending scenario
+  if (outcome === 'pending') {
+    payment.status = 'pending';
+    console.log(`[UPI] Payment pending: ${txnId}`);
+    return res.json({
+      success: false,
+      txnId,
+      status: 'pending',
+      message: 'Payment is being processed. Check status after some time.',
+    });
+  }
+
+  // Handle success/failure
+  if (outcome === 'success') {
+    payment.status = 'success';
+    payment.completedAt = new Date().toISOString();
+    payment.referenceId = `UPI${Date.now()}`;
+
+    console.log(`[UPI] Payment SUCCESS: ${txnId} - ₹${payment.amount}`);
+
+    return res.json({
+      success: true,
+      txnId,
+      status: 'success',
+      amount: payment.amount,
+      referenceId: payment.referenceId,
+      message: `₹${payment.amount} paid successfully to ${payment.upiId}`,
+    });
+  } else {
+    payment.status = 'failed';
+    payment.failureReason = 'Transaction declined by bank';
+
+    console.log(`[UPI] Payment FAILED: ${txnId}`);
+
+    return res.status(402).json({
+      success: false,
+      txnId,
+      status: 'failed',
+      error: 'Transaction declined by bank',
+    });
+  }
+});
+
+/**
+ * GET /api/payment/status/:txnId
+ * Check payment status
+ */
+app.get('/api/payment/status/:txnId', (req, res) => {
+  const { txnId } = req.params;
+
+  const payment = payments.get(txnId);
+
+  if (!payment) {
+    return res.status(404).json({ error: 'Transaction not found' });
+  }
+
+  console.log(`[UPI] Status check: ${txnId} = ${payment.status}`);
+
+  res.json({
+    txnId: payment.txnId,
+    amount: payment.amount,
+    upiId: payment.upiId,
+    status: payment.status,
+    referenceId: payment.referenceId || null,
+    createdAt: payment.createdAt,
+    completedAt: payment.completedAt || null,
+  });
+});
+
+/**
+ * POST /api/payment/reset
+ * Clear all payments (for testing)
+ */
+app.post('/api/payment/reset', (req, res) => {
+  const count = payments.size;
+  payments.clear();
+  paymentIdCounter = 1000;
+
+  console.log(`[UPI] Reset: Cleared ${count} payments`);
+  res.json({ message: `Cleared ${count} payments` });
+});
+
+// ============================================
 // SERVE FRONTEND
 // ============================================
 
 app.get('/login', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
+});
+
+app.get('/payment', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'payment.html'));
 });
 
 app.get('/', (req, res) => {

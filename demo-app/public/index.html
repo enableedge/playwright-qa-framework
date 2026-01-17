@@ -165,6 +165,138 @@
       background: #f56565;
     }
 
+    /* Mobile Navigation - Hamburger Menu */
+    .mobile-nav {
+      display: none;
+      padding: 10px 20px;
+      background: #4a5568;
+      border-bottom: 1px solid #5a6578;
+    }
+
+    .hamburger {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      padding: 5px;
+    }
+
+    .hamburger span {
+      width: 25px;
+      height: 3px;
+      background: white;
+      border-radius: 2px;
+      transition: transform 0.3s, opacity 0.3s;
+    }
+
+    .hamburger.open span:nth-child(1) {
+      transform: rotate(45deg) translate(5px, 5px);
+    }
+
+    .hamburger.open span:nth-child(2) {
+      opacity: 0;
+    }
+
+    .hamburger.open span:nth-child(3) {
+      transform: rotate(-45deg) translate(6px, -6px);
+    }
+
+    .mobile-menu {
+      display: none;
+      background: #4a5568;
+      padding: 20px;
+    }
+
+    .mobile-menu.open {
+      display: block;
+    }
+
+    .mobile-menu a {
+      display: block;
+      color: white;
+      text-decoration: none;
+      padding: 12px 0;
+      border-bottom: 1px solid #5a6578;
+    }
+
+    /* Swipe to delete */
+    .todo-item {
+      position: relative;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .todo-item-content {
+      display: flex;
+      align-items: center;
+      background: white;
+      transition: transform 0.3s;
+      position: relative;
+      z-index: 1;
+    }
+
+    .todo-item.swiped .todo-item-content {
+      transform: translateX(-80px);
+    }
+
+    .swipe-delete {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 80px;
+      background: #fc8181;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    .todo-item.swiped .swipe-delete {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Long press indicator */
+    .long-press-indicator {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.8);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      display: none;
+      z-index: 1000;
+    }
+
+    .long-press-indicator.visible {
+      display: block;
+    }
+
+    /* Show mobile nav on mobile */
+    @media (max-width: 768px) {
+      .mobile-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .desktop-header-text {
+        display: none;
+      }
+
+      /* Hide regular delete button on mobile - use swipe instead */
+      .todo-delete {
+        display: none;
+      }
+    }
+
     .stats {
       padding: 20px;
       background: #f7fafc;
@@ -212,9 +344,25 @@
 </head>
 <body>
   <div class="container">
+    <!-- Mobile Navigation -->
+    <nav class="mobile-nav" data-testid="mobile-nav">
+      <div class="hamburger" data-testid="hamburger-menu" onclick="toggleMobileMenu()">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+      <span style="color: white; font-weight: 600;">TODO App</span>
+    </nav>
+
+    <div class="mobile-menu" id="mobile-menu" data-testid="mobile-menu">
+      <a href="/" data-testid="nav-home">Home</a>
+      <a href="/login" data-testid="nav-login">Login</a>
+      <a href="/payment" data-testid="nav-payment">Payment</a>
+    </div>
+
     <header>
       <h1 data-testid="app-title">TODO App</h1>
-      <p>A demo app for Playwright API + UI testing</p>
+      <p class="desktop-header-text">A demo app for Playwright API + UI testing</p>
     </header>
 
     <form class="add-todo" data-testid="add-todo-form">
@@ -243,6 +391,11 @@
       <span data-testid="completed-count">0</span> completed |
       <span data-testid="active-count">0</span> active
     </div>
+  </div>
+
+  <!-- Long press indicator -->
+  <div class="long-press-indicator" id="long-press-indicator" data-testid="long-press-indicator">
+    Long press detected!
   </div>
 
   <script>
@@ -364,20 +517,28 @@
             ${filtered.map(todo => `
               <li class="todo-item ${todo.completed ? 'completed' : ''}"
                   data-testid="todo-item"
-                  data-todo-id="${todo.id}">
-                <input
-                  type="checkbox"
-                  class="todo-checkbox"
-                  data-testid="todo-checkbox-${todo.id}"
-                  ${todo.completed ? 'checked' : ''}
-                  onchange="toggleTodo(${todo.id})"
-                />
-                <span class="todo-title" data-testid="todo-title-${todo.id}">${escapeHtml(todo.title)}</span>
-                <button
-                  class="todo-delete"
-                  data-testid="todo-delete-${todo.id}"
-                  onclick="deleteTodo(${todo.id})"
-                >Delete</button>
+                  data-todo-id="${todo.id}"
+                  ontouchstart="handleTouchStart(event, ${todo.id}); handleLongPressStart(event, ${todo.id})"
+                  ontouchmove="handleTouchMove(event)"
+                  ontouchend="handleTouchEnd(${todo.id}); handleLongPressEnd()">
+                <div class="todo-item-content">
+                  <input
+                    type="checkbox"
+                    class="todo-checkbox"
+                    data-testid="todo-checkbox-${todo.id}"
+                    ${todo.completed ? 'checked' : ''}
+                    onchange="toggleTodo(${todo.id})"
+                  />
+                  <span class="todo-title" data-testid="todo-title-${todo.id}">${escapeHtml(todo.title)}</span>
+                  <button
+                    class="todo-delete"
+                    data-testid="todo-delete-${todo.id}"
+                    onclick="deleteTodo(${todo.id})"
+                  >Delete</button>
+                </div>
+                <div class="swipe-delete" data-testid="swipe-delete-${todo.id}" onclick="handleSwipeDelete(${todo.id})">
+                  Delete
+                </div>
               </li>
             `).join('')}
           </ul>
@@ -444,6 +605,82 @@
         renderTodos();
       });
     });
+
+    // ============================================
+    // MOBILE INTERACTIONS
+    // ============================================
+
+    // Toggle hamburger menu
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobile-menu');
+      const hamburger = document.querySelector('.hamburger');
+      menu.classList.toggle('open');
+      hamburger.classList.toggle('open');
+    }
+
+    // Swipe to delete functionality
+    let touchStartX = 0;
+    let touchCurrentX = 0;
+    let swipedItem = null;
+
+    function handleTouchStart(e, todoId) {
+      touchStartX = e.touches[0].clientX;
+      swipedItem = document.querySelector(`[data-todo-id="${todoId}"]`);
+    }
+
+    function handleTouchMove(e) {
+      if (!swipedItem) return;
+      touchCurrentX = e.touches[0].clientX;
+      const diff = touchStartX - touchCurrentX;
+
+      if (diff > 50) {
+        swipedItem.classList.add('swiped');
+      } else if (diff < -20) {
+        swipedItem.classList.remove('swiped');
+      }
+    }
+
+    function handleTouchEnd(todoId) {
+      if (swipedItem && swipedItem.classList.contains('swiped')) {
+        // Item is swiped, keep it swiped for delete action
+      }
+      swipedItem = null;
+    }
+
+    function handleSwipeDelete(todoId) {
+      deleteTodo(todoId);
+    }
+
+    // Long press detection
+    let longPressTimer = null;
+
+    function handleLongPressStart(e, todoId) {
+      longPressTimer = setTimeout(() => {
+        const indicator = document.getElementById('long-press-indicator');
+        indicator.textContent = `Long press on: Todo #${todoId}`;
+        indicator.classList.add('visible');
+
+        setTimeout(() => {
+          indicator.classList.remove('visible');
+        }, 2000);
+      }, 500); // 500ms for long press
+    }
+
+    function handleLongPressEnd() {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    }
+
+    // Expose for touch events
+    window.handleTouchStart = handleTouchStart;
+    window.handleTouchMove = handleTouchMove;
+    window.handleTouchEnd = handleTouchEnd;
+    window.handleSwipeDelete = handleSwipeDelete;
+    window.handleLongPressStart = handleLongPressStart;
+    window.handleLongPressEnd = handleLongPressEnd;
+    window.toggleMobileMenu = toggleMobileMenu;
 
     // ============================================
     // INITIALIZE
