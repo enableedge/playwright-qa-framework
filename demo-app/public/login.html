@@ -273,12 +273,12 @@
           // Login successful
           showSuccess(`Welcome, ${data.user.name}! Redirecting...`);
 
-          // Store user info (in real app, would store token)
-          sessionStorage.setItem('user', JSON.stringify(data.user));
+          // Store user info in localStorage (for backup)
+          localStorage.setItem('user', JSON.stringify(data.user));
 
-          // Redirect to main app after 1 second
+          // Redirect to dashboard after 1 second
           setTimeout(() => {
-            window.location.href = '/';
+            window.location.href = '/dashboard';
           }, 1000);
         } else {
           // Login failed

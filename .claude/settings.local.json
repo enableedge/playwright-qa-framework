@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls -la \"d:\\\\workspace\\\\enable-edge\\\\playwright-qa-framework\\\\auth\"\" 2>/dev/null || dir \"d:workspaceenable-edgeplaywright-qa-frameworkauth \")",
+      "Bash(npm install:*)",
+      "Bash(del \"d:\\\\workspace\\\\enable-edge\\\\playwright-qa-framework\\\\tests\\\\auth\\\\auth-state-demo.spec.ts\")"
+    ]
+  }
+}

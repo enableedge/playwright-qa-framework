@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - TODO App</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: #f7fafc;
+      min-height: 100vh;
+    }
+
+    .navbar {
+      background: #4a5568;
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .navbar h1 {
+      font-size: 1.5rem;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .user-name {
+      font-weight: 500;
+    }
+
+    .logout-btn {
+      background: #e53e3e;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .logout-btn:hover {
+      background: #c53030;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    .welcome-card {
+      background: white;
+      border-radius: 12px;
+      padding: 32px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .welcome-card h2 {
+      color: #2d3748;
+      margin-bottom: 8px;
+    }
+
+    .welcome-card p {
+      color: #718096;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-card h3 {
+      color: #718096;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .stat-card .value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #2d3748;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 60px;
+      color: #718096;
+    }
+
+    .error-page {
+      text-align: center;
+      padding: 60px;
+    }
+
+    .error-page h2 {
+      color: #e53e3e;
+      margin-bottom: 16px;
+    }
+
+    .error-page a {
+      color: #667eea;
+      text-decoration: none;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading State -->
+  <div id="loading" class="loading">
+    <p>Loading...</p>
+  </div>
+
+  <!-- Not Authenticated -->
+  <div id="not-authenticated" class="error-page hidden">
+    <h2 data-testid="auth-required">Authentication Required</h2>
+    <p>You must be logged in to view this page.</p>
+    <p><a href="/login" data-testid="login-link">Go to Login</a></p>
+  </div>
+
+  <!-- Authenticated Content -->
+  <div id="authenticated-content" class="hidden">
+    <nav class="navbar">
+      <h1>TODO App Dashboard</h1>
+      <div class="user-info">
+        <span class="user-name" id="user-name" data-testid="user-name"></span>
+        <button class="logout-btn" id="logout-btn" data-testid="logout-button">Logout</button>
+      </div>
+    </nav>
+
+    <div class="container">
+      <div class="welcome-card">
+        <h2 data-testid="welcome-message">Welcome to your Dashboard!</h2>
+        <p>You are successfully authenticated.</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>Total Todos</h3>
+          <div class="value" id="total-todos" data-testid="total-todos">-</div>
+        </div>
+        <div class="stat-card">
+          <h3>Completed</h3>
+          <div class="value" id="completed-todos" data-testid="completed-todos">-</div>
+        </div>
+        <div class="stat-card">
+          <h3>Pending</h3>
+          <div class="value" id="pending-todos" data-testid="pending-todos">-</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Check authentication on page load
+    async function checkAuth() {
+      try {
+        const response = await fetch('/api/auth/me');
+
+        if (response.ok) {
+          const data = await response.json();
+          showDashboard(data.user);
+        } else {
+          showNotAuthenticated();
+        }
+      } catch (error) {
+        console.error('Auth check failed:', error);
+        showNotAuthenticated();
+      }
+    }
+
+    function showDashboard(user) {
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('not-authenticated').classList.add('hidden');
+      document.getElementById('authenticated-content').classList.remove('hidden');
+
+      document.getElementById('user-name').textContent = user.name;
+
+      // Load todos stats
+      loadTodoStats();
+    }
+
+    function showNotAuthenticated() {
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('authenticated-content').classList.add('hidden');
+      document.getElementById('not-authenticated').classList.remove('hidden');
+    }
+
+    async function loadTodoStats() {
+      try {
+        const response = await fetch('/api/todos');
+        const todos = await response.json();
+
+        const total = todos.length;
+        const completed = todos.filter(t => t.completed).length;
+        const pending = total - completed;
+
+        document.getElementById('total-todos').textContent = total;
+        document.getElementById('completed-todos').textContent = completed;
+        document.getElementById('pending-todos').textContent = pending;
+      } catch (error) {
+        console.error('Failed to load todos:', error);
+      }
+    }
+
+    // Logout handler
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/login';
+      } catch (error) {
+        console.error('Logout failed:', error);
+      }
+    });
+
+    // Initialize
+    checkAuth();
+  </script>
+</body>
+</html>

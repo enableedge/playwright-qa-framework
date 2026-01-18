@@ -25,13 +25,21 @@
 
 const express = require('express');
 const path = require('path');
+const cookieParser = require('cookie-parser');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middleware
 app.use(express.json());
+app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
+
+// ============================================
+// SESSION MANAGEMENT
+// ============================================
+// Simple session store for demo (in production, use Redis/DB)
+const sessions = new Map();
 
 // ============================================
 // IN-MEMORY DATABASE
@@ -264,7 +272,7 @@ app.post('/api/todos/reset', (req, res) => {
 
 /**
  * POST /api/auth/login
- * Authenticates a user
+ * Authenticates a user and sets session cookie
  */
 app.post('/api/auth/login', (req, res) => {
   const { email, password } = req.body;
@@ -311,14 +319,75 @@ app.post('/api/auth/login', (req, res) => {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
 
+  // Create session
+  const sessionId = `sess_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
+  sessions.set(sessionId, {
+    userId: user.id,
+    email: user.email,
+    name: user.name,
+    createdAt: new Date().toISOString(),
+  });
+
+  // Set session cookie (expires in 1 hour)
+  res.cookie('session_id', sessionId, {
+    httpOnly: true,
+    maxAge: 60 * 60 * 1000, // 1 hour
+    sameSite: 'lax',
+  });
+
   // Success!
-  console.log(`[AUTH] Login SUCCESS - ${user.name} (${user.email})`);
+  console.log(`[AUTH] Login SUCCESS - ${user.name} (${user.email}) - Session: ${sessionId}`);
   res.json({
     message: 'Login successful',
     user: {
       id: user.id,
       email: user.email,
       name: user.name,
+    },
+  });
+});
+
+/**
+ * POST /api/auth/logout
+ * Clears session
+ */
+app.post('/api/auth/logout', (req, res) => {
+  const sessionId = req.cookies.session_id;
+
+  if (sessionId) {
+    sessions.delete(sessionId);
+    console.log(`[AUTH] Logout - Session cleared: ${sessionId}`);
+  }
+
+  res.clearCookie('session_id');
+  res.json({ message: 'Logged out successfully' });
+});
+
+/**
+ * GET /api/auth/me
+ * Get current user from session
+ */
+app.get('/api/auth/me', (req, res) => {
+  const sessionId = req.cookies.session_id;
+
+  if (!sessionId) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+
+  const session = sessions.get(sessionId);
+
+  if (!session) {
+    res.clearCookie('session_id');
+    return res.status(401).json({ error: 'Session expired' });
+  }
+
+  console.log(`[AUTH] Session valid for: ${session.name}`);
+  res.json({
+    authenticated: true,
+    user: {
+      id: session.userId,
+      email: session.email,
+      name: session.name,
     },
   });
 });
@@ -579,6 +648,10 @@ app.get('/login', (req, res) => {
 
 app.get('/payment', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'payment.html'));
+});
+
+app.get('/dashboard', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'dashboard.html'));
 });
 
 app.get('/', (req, res) => {

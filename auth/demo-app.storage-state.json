@@ -1,0 +1,25 @@
+{
+  "cookies": [
+    {
+      "name": "session_id",
+      "value": "sess_1768726264907_tyczhld3te7",
+      "domain": "localhost",
+      "path": "/",
+      "expires": 1768729864.915836,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": [
+    {
+      "origin": "http://localhost:3000",
+      "localStorage": [
+        {
+          "name": "user",
+          "value": "{\"id\":1,\"email\":\"valid@example.com\",\"name\":\"Valid User\"}"
+        }
+      ]
+    }
+  ]
+}
