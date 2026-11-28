@@ -1,0 +1,15 @@
+{
+  "_note": "Ground truth for triage-bench. Keyed by test title. 'why' is the planted cause. Written before tuning the classifier.",
+  "shows the seeded todos on first load": { "label": "test_code", "why": "Test expects 4 seeded todos; the app seeds 3. The expectation is wrong. Ambiguous without the PR diff: could also read as a real bug.", "ambiguous": true },
+  "adds a todo with the title the user typed": { "label": "real_bug", "why": "BUG_LOWERCASE_TITLES: server lowercases titles on create." },
+  "shows the new total right after adding a todo": { "label": "flaky", "why": "Race: non-retrying textContent() read right after click, before the async render." },
+  "can type into the new todo field": { "label": "test_code", "why": "Typo in test id: todo-inputt." },
+  "completes a todo from the list": { "label": "test_code", "why": "Locator .todo-checkbox matches 3 elements: strict mode violation." },
+  "deleting a todo removes it": { "label": "real_bug", "why": "BUG_DELETE_NOOP: DELETE returns 200 but keeps the todo." },
+  "filters completed todos": { "label": "real_bug", "why": "BUG_FILTER_IGNORED: ?completed=true filter ignored." },
+  "returns a todo with a display title": { "label": "test_code", "why": "Test calls an undefined helper formatTitle: ReferenceError." },
+  "reports live stats": { "label": "flaky", "why": "Stats service cold start: first request takes 5s against a 2s timeout; retry passes." },
+  "notifies the email service when a todo is created": { "label": "environment", "why": "Notification service host does not resolve outside the cluster (ENOTFOUND)." },
+  "generates the monthly report": { "label": "environment", "why": "SIMULATE_DB_DOWN: reporting DB unreachable, 503." },
+  "loads the partner dashboard": { "label": "environment", "why": "Partner host is unroutable from the runner." }
+}

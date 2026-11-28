@@ -49,3 +49,6 @@ results.json
 *.swp
 *.swo
 .DS_Store
+
+# triage bench output
+triage-bench/results/

@@ -55,6 +55,12 @@ const findTodo = (id) => todos.find((t) => t.id === parseInt(id));
 const findTodoIndex = (id) => todos.findIndex((t) => t.id === parseInt(id));
 
 // ============================================
+// TRIAGE BENCH: injected faults (off unless the env var is set)
+// Used by triage-bench/ to create failures with known causes.
+// ============================================
+const FAULT = (name) => process.env[name] === '1';
+
+// ============================================
 // API ROUTES
 // ============================================
 
@@ -69,7 +75,7 @@ app.get('/api/todos', (req, res) => {
   const { completed } = req.query;
   let result = todos;
 
-  if (completed !== undefined) {
+  if (completed !== undefined && !FAULT('BUG_FILTER_IGNORED')) {
     const isCompleted = completed === 'true';
     result = todos.filter((t) => t.completed === isCompleted);
   }
@@ -108,7 +114,7 @@ app.post('/api/todos', (req, res) => {
 
   const newTodo = {
     id: nextId++,
-    title: title.trim(),
+    title: FAULT('BUG_LOWERCASE_TITLES') ? title.trim().toLowerCase() : title.trim(),
     completed: Boolean(completed),
     createdAt: new Date().toISOString(),
   };
@@ -199,7 +205,7 @@ app.delete('/api/todos/:id', (req, res) => {
     return res.status(404).json({ error: 'Todo not found' });
   }
 
-  const deleted = todos.splice(index, 1)[0];
+  const deleted = FAULT('BUG_DELETE_NOOP') ? todos[index] : todos.splice(index, 1)[0];
 
   console.log(`[API] DELETE /api/todos/${req.params.id} - deleted: "${deleted.title}"`);
   res.json({ message: 'Todo deleted', todo: deleted });
@@ -237,6 +243,24 @@ app.post('/api/todos/reset', (req, res) => {
 // ============================================
 // SERVE FRONTEND
 // ============================================
+
+// Stats service: the first request after start is slow (cold cache) when STATS_COLD_START_MS is set.
+let statsRequests = 0;
+app.get('/api/stats', async (req, res) => {
+  statsRequests++;
+  const cold = Number(process.env.STATS_COLD_START_MS || 0);
+  if (statsRequests === 1 && cold) await new Promise((r) => setTimeout(r, cold));
+  const completed = todos.filter((t) => t.completed).length;
+  res.json({ total: todos.length, completed, active: todos.length - completed });
+});
+
+// Reports need the reporting database; SIMULATE_DB_DOWN mimics it being unreachable.
+app.get('/api/reports/monthly', (req, res) => {
+  if (FAULT('SIMULATE_DB_DOWN')) {
+    return res.status(503).json({ error: 'reporting database unavailable: connect ECONNREFUSED 10.0.0.5:5432' });
+  }
+  res.json({ month: new Date().toISOString().slice(0, 7), created: todos.length });
+});
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
